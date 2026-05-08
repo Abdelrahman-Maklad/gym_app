@@ -26,7 +26,7 @@ export function LoggerScreen({ route, navigation }: Props) {
   const { width } = useWindowDimensions();
   const { isRTL, t } = useLanguage();
   const compact = width < 390;
-  const options = [exercise.name, ...exercise.alternatives];
+  const options = [exercise.name, ...exercise.alternatives.map((alternative) => alternative.name)];
   const [selectedExercise, setSelectedExercise] = useState(exercise.name);
   const [loggingType, setLoggingType] = useState<LoggingType>('traditional');
   const [value, setValue] = useState('');

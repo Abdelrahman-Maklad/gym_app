@@ -1,3 +1,9 @@
+export type ExerciseLink = {
+  name: string;
+  videoUrl?: string;
+  gifUrl?: string;
+};
+
 export type Exercise = {
   id: string;
   name: string;
@@ -5,74 +11,161 @@ export type Exercise = {
   workingSets: string;
   reps: string;
   rest: string;
-  alternatives: string[];
+  alternatives: ExerciseLink[];
   notesAr: string;
   videoUrl?: string;
   gifUrl?: string;
 };
 
-export const program = {
-  nameEn: 'Coach Program',
-  nameAr: 'برنامج الكابتن',
-  durationEn: '12 weeks',
-  durationAr: '12 أسبوع',
-  descriptionEn: 'A focused full-body progression plan built for consistent strength and muscle gain.',
-  descriptionAr: 'برنامج فول بادي منظم للتقدم في القوة والكتلة العضلية لمدة ثابتة.',
+export type WorkoutDayData = {
+  id: string;
+  index: number;
+  titleEn: string;
+  titleAr: string;
+  exercises: Exercise[];
 };
 
-export const schedule = [
-  { id: 'd1', index: 1, titleEn: 'Full Body #1', titleAr: 'اليوم الأول', type: 'workout' },
-  { id: 'd2', index: 2, titleEn: 'Rest Day', titleAr: 'يوم راحة', type: 'rest' },
-  { id: 'd3', index: 3, titleEn: 'Full Body #2', titleAr: 'اليوم الثاني', type: 'workout' },
-  { id: 'd4', index: 4, titleEn: 'Rest Day', titleAr: 'يوم راحة', type: 'rest' },
-  { id: 'd5', index: 5, titleEn: 'Full Body #3', titleAr: 'اليوم الثالث', type: 'workout' },
-] as const;
+export type WarmupItem = {
+  en: string;
+  ar: string;
+  videoUrl?: string;
+};
 
-export const fullBodyOne: Exercise[] = [
+const cleanLinks = (alternatives: ExerciseLink[]) => alternatives.filter((alternative) => alternative.name !== '*');
+
+const e = (
+  id: string,
+  name: string,
+  videoUrl: string | undefined,
+  warmupSets: string,
+  workingSets: string,
+  reps: string,
+  rest: string,
+  alternatives: ExerciseLink[],
+  notesAr: string,
+): Exercise => ({
+  id,
+  name,
+  videoUrl,
+  warmupSets,
+  workingSets,
+  reps,
+  rest,
+  alternatives: cleanLinks(alternatives),
+  notesAr,
+});
+
+export const program = {
+  nameEn: '3 Days Full Body Split',
+  nameAr: 'برنامج فول بادي 3 أيام',
+  durationEn: '12 weeks',
+  durationAr: '12 أسبوع',
+  descriptionEn: 'A focused 3-day full-body split built for maximum muscle gain with minimum wasted time.',
+  descriptionAr: 'برنامج تدريبي 3 أيام فقط في الأسبوع لأقصى زيادة في الكتلة العضلية بأقل وقت.',
+};
+
+export const workoutDays: WorkoutDayData[] = [
   {
-    id: 'smith-high-incline',
-    name: 'Smith High Incline Press',
-    warmupSets: '1~2',
-    workingSets: '1',
-    reps: '4~6',
-    rest: '3~5',
-    alternatives: ['DB High Incline Press'],
-    notesAr: 'ضم ايدك لجوه عشان تحاكي اتجاه الياف الصدر العالي بلاش تفتح كوعك 90 درجه',
+    id: 'full-body-1',
+    index: 1,
+    titleEn: 'Full Body #1',
+    titleAr: 'اليوم الأول',
+    exercises: [
+      e('smith-high-incline-press', 'Smith High Incline Press', 'https://youtube.com/shorts/1VvE6kXJ1Jg', '1~2', '1', '4~6', '3~5', [{ name: 'DB High Incline Press', videoUrl: 'https://youtube.com/shorts/AQ4Jcb556_I' }], 'ضم ايدك لجوه عشان تحاكي اتجاه الياف الصدر العالي بلاش تفتح كوعك 90 درجه'),
+      e('t-bar-row', 'T Bar Row', 'https://youtube.com/shorts/d0n2wyqP_0U', '1~2', '1', '5~7', '3~5', [{ name: 'Incline DB Row', videoUrl: 'https://youtube.com/shorts/tDJ1930wyyA' }, { name: 'Cable Row', videoUrl: 'https://youtube.com/shorts/cYITDnHHoUs' }], 'افتح كيعانك لبره علي قد متقدر حاول تقرب من زايه ال90 علي حسب راحه كتفك ومرونتك'),
+      e('machine-lateral-raises', 'Machine Lateral Raises', 'https://youtube.com/shorts/ay-KscqBbd8', '0', '1', '6~8', '3~5', [{ name: 'Cable Lateral Raises', videoUrl: 'https://youtube.com/shorts/WF9oZyEHnU4' }, { name: 'DB Lateral Raises', videoUrl: 'https://youtube.com/shorts/AMK2ju7Q68c' }], 'حاول علي قد متقدر الحركه تبقي طالعه من كتفك لوحده مش جسمك كله'),
+      e('machine-wide-grip-lat-pulldown', 'Machine Wide Grip Lat Pulldown', 'https://youtube.com/shorts/z9qcfPgQ4x0', '1~3', '1', '6~8', '3~5', [{ name: 'Cable Wide Grip Lat Pulldown', videoUrl: 'https://youtube.com/shorts/EZyiohrj6AQ' }], 'ركز ف مسار كوعك وانك بتضم كتافك علي بعض مش بتسحب علي ضهرك العلوي'),
+      e('db-preacher-curl', 'DB Preacher Curl', 'https://youtube.com/shorts/QSlGOTEGY6U', '0', '1', '6~10', '3~5', [{ name: 'Face Away Curl', videoUrl: 'https://youtube.com/shorts/ydM2_VRtEes' }, { name: 'DB Curls', videoUrl: 'https://youtube.com/shorts/x1SHMISDxxU' }], 'بلاش مدي حركي زياده من الكتف ومتمرجحش جسمك خلي الحركه كلها جايه من كوعك'),
+      e('sa-tricep-pushdown', 'SA Tricep Pushdown', undefined, '0', '1', '6~10', '3~5', [{ name: 'Double Rope Pushdown' }], 'متدخلش الكور بزياده وتتمرجح وتحرك كتفك هي فرد للكوع فقط'),
+      e('seated-leg-curl', 'Seated Leg Curl', 'https://youtube.com/shorts/j1nMlG_e79c', '1~2', '1', '8~12', '3~5', [{ name: 'Lying Leg Curl', videoUrl: 'https://youtube.com/shorts/fsjmpp8SZIQ' }], 'لو الجهازين مش موجودين العبه SLDL'),
+      e('leg-extension', 'Leg Extension', 'https://youtube.com/shorts/feQt2tJe_ks', '1~2', '1', '8~12', '3~5', [], 'لو الجهاز مش موجود العب BANDED LEG EXTENSTION'),
+      e('leg-press-calf-raises', 'Leg Press Calf Raises', 'https://youtube.com/shorts/wfFMMCjSDDg', '1~2', '2', '5~7', '3~5', [{ name: 'Smith Calf Raises', videoUrl: 'https://www.youtube.com/shorts/8YuFuc9gqYg' }], 'اي تمرينه ركبتك مفروده حتي لو مسكت دامبل ناحيه الرجل الي بتلعب ووقفت علي ستيب'),
+      e('sa-rear-delt-flies', 'SA Rear Delt Flies', 'https://youtube.com/shorts/-FNusuPYDkM', '0', '1', '6~10', '3~5', [{ name: 'Reverse Pec Dec', videoUrl: 'https://www.youtube.com/shorts/p7PBTzvja4w' }], 'فك لوحين كتفك من قبل متبدا الحركه وحاول تركز علي كتفك الخلفي'),
+      e('wrist-curls', 'Wrist Curls', 'https://youtube.com/shorts/2jGS_GuSA90', '0', '1', '6~10', '3~5', [], 'فط صوابعك تحت ف االاستطاله واختار وزن يخليك تعمل انقباض كامل'),
+    ],
   },
   {
-    id: 't-bar-row',
-    name: 'T Bar Row',
-    warmupSets: '1~2',
-    workingSets: '1',
-    reps: '5~7',
-    rest: '3~5',
-    alternatives: ['Incline DB Row', 'Cable Row'],
-    notesAr: 'افتح كيعانك لبره علي قد متقدر حاول تقرب من زايه ال90 علي حسب راحه كتفك ومرونتك',
+    id: 'full-body-2',
+    index: 2,
+    titleEn: 'Full Body #2',
+    titleAr: 'اليوم الثاني',
+    exercises: [
+      e('hack-squat', 'Hack Squat', 'https://youtube.com/shorts/UzXKN92fujQ', '1~3', '1', '5~8', '3~5', [{ name: 'Smith Squat', videoUrl: 'https://www.youtube.com/shorts/auTv65tBsu8' }, { name: 'Leg Press', videoUrl: 'https://youtube.com/shorts/G5SNv5uM84Q' }], '120 درجه من ثني الركبه يكفي لاستهداف الكوادز, بس حاول تنزل للاخر'),
+      e('seated-leg-curl-2', 'Seated Leg Curl', 'https://youtube.com/shorts/j1nMlG_e79c', '1~2', '1', '6~10', '3~5', [{ name: 'Lying Leg Curl', videoUrl: 'https://youtube.com/shorts/fsjmpp8SZIQ' }], 'ركز ف تثبيت نفسك ع الكرسي متمرجحش ضهرك عشان هتحس اللور باك شد'),
+      e('hip-adduction', 'Hip Adduction', 'https://youtube.com/shorts/qfiyJLkQC3s', '1~2', '1', '6~8', '3~5', [{ name: 'Cable Hip Adduction', videoUrl: 'https://youtube.com/shorts/jsNc9yG2x_Q' }], 'اختار وزن مناسب وحاول تزود مرونه العضله واحده واحده بالوقت'),
+      e('t-bar-row-2', 'T Bar Row', 'https://youtube.com/shorts/d0n2wyqP_0U', '1~2', '1', '5~7', '3~5', [{ name: 'Incline DB Row', videoUrl: 'https://youtube.com/shorts/tDJ1930wyyA' }, { name: 'Cable Row', videoUrl: 'https://youtube.com/shorts/cYITDnHHoUs' }], 'افتح كيعانك لبره علي قد متقدر حاول تقرب من زايه ال90 علي حسب راحه كتفك ومرونتك'),
+      e('chest-press-machine', 'Chest Press Machine', 'https://youtube.com/shorts/dnp30xZH2UI', '1~2', '1', '8~10', '3~5', [{ name: 'DB Flat Press', videoUrl: 'https://youtube.com/shorts/jmlQ7szxTqg' }, { name: 'Smith Flat Press', videoUrl: 'https://www.youtube.com/shorts/pbOihKgGiwQ' }], 'لو الجيم يسمح تلعب ع الكيبل العب لو الجهاز مش كويس'),
+      e('sa-lat-row', 'SA Lat Row', 'https://youtube.com/shorts/nXwinX8Mf0Y', '0', '1', '6~10', '3~5', [{ name: 'Cable SA Lat Row', videoUrl: 'https://youtube.com/shorts/o5Np1jY_mPU' }, { name: 'DB SA Lat Row', videoUrl: 'https://youtube.com/shorts/ibFuncziJLE' }], 'بلاش تقعد تلف حوالين نفسك والتزم بثبات جسمك علي مدار الحركه'),
+      e('machine-shoulder-press', 'Machine Shoulder Press', 'https://youtube.com/shorts/DtJY_WLvH7Q', '1', '1', '6~10', '3~5', [{ name: 'DB Shoulder Press', videoUrl: 'https://www.youtube.com/shorts/iXgTZx1RKrY' }], 'مش معني انك قدمت وسطك يبقي هتعمل ارش ملهاش علاقه خلي حوضك لقدام ولكن ضهرك مفرود مش متني'),
+      e('db-preacher-curl-2', 'DB Preacher Curl', 'https://youtube.com/shorts/QSlGOTEGY6U', '0', '1', '6~10', '3~5', [{ name: 'Face Away Curl', videoUrl: 'https://youtube.com/shorts/ydM2_VRtEes' }, { name: 'DB Curls', videoUrl: 'https://youtube.com/shorts/x1SHMISDxxU' }], 'بلاش مدي حركي زياده من الكتف ومتمرجحش جسمك خلي الحركه كلها جايه من كوعك'),
+      e('sa-tricep-pushdown-2', 'SA Tricep Pushdown', undefined, '0', '1', '6~10', '3~5', [{ name: 'Double Rope Pushdown' }], 'متدخلش الكور بزياده وتتمرجح وتحرك كتفك هي فرد للكوع فقط'),
+      e('reverse-pec-dec', 'Reverse Pec Dec', 'https://www.youtube.com/shorts/p7PBTzvja4w', '0', '1', '6~10', '3~5', [{ name: 'SA Rear Delt Flies', videoUrl: 'https://youtube.com/shorts/-FNusuPYDkM' }], 'فك لوحين كتفك من قبل متبدا الحركه وحاول تركز علي كتفك الخلفي'),
+      e('lat-pulldown-crunches', 'Lat Pulldown Crunches', 'https://youtube.com/shorts/PoJb1yOd6Y4', '0', '1', '6~10', '3~5', [{ name: 'Cable Crunch', videoUrl: 'https://www.youtube.com/shorts/hC35L2es1bs' }], 'ركز ان الحركه تبقي طالعه من تني وفرد عمودك الفقري مش ضهرك كله بيتحرك'),
+    ],
   },
   {
-    id: 'machine-lateral-raises',
-    name: 'Machine Lateral Raises',
-    warmupSets: '0',
-    workingSets: '1',
-    reps: '6~8',
-    rest: '3~5',
-    alternatives: ['Cable Lateral Raises', 'DB Lateral Raises'],
-    notesAr: 'حاول علي قد متقدر الحركه تبقي طالعه من كتفك لوحده مش جسمك كله',
+    id: 'full-body-3',
+    index: 3,
+    titleEn: 'Full Body #3',
+    titleAr: 'اليوم الثالث',
+    exercises: [
+      e('sldl', 'SLDL', 'https://youtube.com/shorts/6RM-fjPM7sg', '1~3', '1', '5~7', '3~5', [{ name: 'RDL' }, { name: 'Hip Extension' }], 'لو مرونتك متسمحش للsldl تقدر تتني ركبتك وتتمرن RDL'),
+      e('45d-t-bar-row', '45D T Bar Row', 'https://youtube.com/shorts/d0n2wyqP_0U', '1~2', '2', '5~7', '3~5', [{ name: '45d Incline DB Row', videoUrl: 'https://youtube.com/shorts/tDJ1930wyyA' }, { name: '45D Cable Row', videoUrl: 'https://youtube.com/shorts/cYITDnHHoUs' }], 'اقفل كيعانك لجوه شويه حاول تقرب من زايه ال45 علي حسب راحه كتفك ومرونتك'),
+      e('incline-chest-press-machine', 'Incline Chest Press Machine', 'https://youtube.com/shorts/Z5SvP3R_Szg', '1~2', '2', '6~8', '3~5', [{ name: 'DB Incline Press', videoUrl: 'https://www.youtube.com/shorts/YaDodATLCDY' }, { name: 'Smith Incline Press', videoUrl: 'https://www.youtube.com/shorts/pXnB5KhUxsQ' }], 'لو الجيم يسمح تلعب ع الكيبل العب لو الجهاز مش كويس'),
+      e('leg-extension-3', 'Leg Extension', 'https://youtube.com/shorts/feQt2tJe_ks', '1~2', '2', '6~10', '3~5', [], 'لو الجهاز مش موجود العب BANDED LEG EXTENSTION'),
+      e('sa-y-raises', 'SA Y Raises', 'https://youtube.com/shorts/bknqqpRe8tE', '0', '2', '6~8', '3~5', [{ name: 'Machine Lateral Raises', videoUrl: 'https://youtube.com/shorts/ay-KscqBbd8' }, { name: 'DB Lateral Raises', videoUrl: 'https://youtube.com/shorts/AMK2ju7Q68c' }], 'حاول علي قد متقدر الحركه تبقي طالعه من كتفك لوحده مش جسمك كله'),
+      e('face-away-curl', 'Face Away Curl', 'https://youtube.com/shorts/ydM2_VRtEes', '0', '1', '6~10', '3~5', [{ name: 'DB Preacher Curl', videoUrl: 'https://youtube.com/shorts/QSlGOTEGY6U' }, { name: 'DB Curls', videoUrl: 'https://youtube.com/shorts/x1SHMISDxxU' }], 'بلاش مدي حركي زياده من الكتف ومتمرجحش جسمك خلي الحركه كلها جايه من كوعك'),
+      e('overhead-extension', 'Overhead Extension', 'https://youtube.com/shorts/0sNnjugunwo', '0', '1', '6~10', '3~5', [{ name: 'DB Skull Crusher', videoUrl: 'https://www.youtube.com/shorts/mAAJpc4Gwiw' }], 'لو كوعم وجعك العب بوش داون عادي جدااااا'),
+      e('hip-adduction-3', 'Hip Adduction', 'https://youtube.com/shorts/qfiyJLkQC3s', '1~2', '1', '6~8', '3~5', [{ name: 'Cable Hip Adduction', videoUrl: 'https://youtube.com/shorts/jsNc9yG2x_Q' }], 'ثبت نفسك بالمقبض كويس ومتحركش نفسك ع الجهاز'),
+      e('leg-press-calf-raises-3', 'Leg Press Calf Raises', 'https://youtube.com/shorts/wfFMMCjSDDg', '1~2', '2', '6~8', '3~5', [{ name: 'Smith Calf Raises', videoUrl: 'https://www.youtube.com/shorts/8YuFuc9gqYg' }], 'اي تمرينه ركبتك مفروده حتي لو مسكت دامبل ناحيه الرجل الي بتلعب ووقفت علي ستيب'),
+      e('wrist-curls-3', 'Wrist Curls', 'https://youtube.com/shorts/2jGS_GuSA90', '0', '1', '6~10', '3~5', [], 'فط صوابعك تحت ف االاستطاله واختار وزن يخليك تعمل انقباض كامل'),
+    ],
   },
 ];
 
-export const warmupSections = [
+export const workoutDaysById = Object.fromEntries(workoutDays.map((day) => [day.id, day])) as Record<string, WorkoutDayData>;
+
+export const schedule = [
+  { id: 'd1', index: 1, titleEn: 'Full Body #1', titleAr: 'اليوم الأول', type: 'workout', dayId: 'full-body-1' },
+  { id: 'd2', index: 2, titleEn: 'Rest Day', titleAr: 'يوم راحة', type: 'rest' },
+  { id: 'd3', index: 3, titleEn: 'Full Body #2', titleAr: 'اليوم الثاني', type: 'workout', dayId: 'full-body-2' },
+  { id: 'd4', index: 4, titleEn: 'Rest Day', titleAr: 'يوم راحة', type: 'rest' },
+  { id: 'd5', index: 5, titleEn: 'Full Body #3', titleAr: 'اليوم الثالث', type: 'workout', dayId: 'full-body-3' },
+  { id: 'd6', index: 6, titleEn: 'Rest Day', titleAr: 'يوم راحة', type: 'rest' },
+] as const;
+
+export const warmupSections: { titleEn: string; titleAr: string; items: WarmupItem[] }[] = [
   {
-    titleEn: 'General warm-up',
-    titleAr: 'الإحماء العام',
-    itemsEn: ['5 minutes easy cardio', 'Shoulder circles and scapular movement', 'Two light ramp-up movements'],
-    itemsAr: ['٥ دقائق كارديو خفيف', 'دوائر كتف وتحريك لوح الكتف', 'حركتين تمهيد خفيف قبل التمرين'],
+    titleEn: 'Preparation',
+    titleAr: 'تجهيزات للتمرين',
+    items: [
+      {
+        en: 'In less than 10 minutes, use these movements to improve joint function without draining your working-set energy.',
+        ar: 'في اقل من 10 دقايق تقدر تتمرن التمارين دي لانها مش بتتعمل في الرفعات الخاصه بالبناء العضلي وهتحتاجها لتحسين وظايف جسمك. حاول تتحسن في رينجات التمارين دي وتقوي فيها بس متجهدش نفسك ف الشده',
+      },
+      { en: 'Pallof Press - 10 reps per side', ar: 'Pallof Press - 10 عدات لكل ناحية', videoUrl: 'https://youtube.com/shorts/ABKRrQajZIE' },
+      { en: 'Pallof Rotation - 10 reps per side', ar: 'Pallof Rotation - 10 عدات لكل ناحية', videoUrl: 'https://youtube.com/shorts/nbbkibIUTSc' },
+      { en: 'External Rotation - 10 reps', ar: 'External Rotation - 10 عدات', videoUrl: 'https://youtube.com/shorts/y0zmesZewlA' },
+      { en: 'Scapula Push Plus - 10 reps', ar: 'Scapula Push Plus - 10 عدات', videoUrl: 'https://youtube.com/shorts/-kcan1ahMxk' },
+    ],
   },
   {
-    titleEn: 'Exercise-specific warm-up',
-    titleAr: 'إحماء خاص بالتمرين',
-    itemsEn: ['Use the same movement pattern', 'Keep warm-up sets away from failure', 'Rest enough before the working set'],
-    itemsAr: ['استخدم نفس مسار الحركة', 'خلي مجموعات الإحماء بعيدة عن الفشل', 'استريح كفاية قبل مجموعة العمل'],
+    titleEn: 'Exercise-Specific Warm-Up',
+    titleAr: 'مجاميع التسخين التخصصيه',
+    items: [
+      {
+        en: 'One warm-up set for a light exercise: use about 60% of the working weight for 3 to 6 reps.',
+        ar: 'مجموعه تسخين واحده (تمرين مش تقيل): استخدم حوالي 60% من الوزن الفعلي من 3 عدات ل 6 عدات تفتكر بيهم الحركه وترفع حراره جسمك',
+      },
+      {
+        en: 'Two warm-up sets for a medium exercise: start near 50%, then use 75% to 80% for 3 reps.',
+        ar: 'مجموعتين تسخين (تمرين متوسط الشده): استخدم حوالي 50% من الوزن الفعلي من 3 عدات ل 6 عدات في اول مجموعه. تاني مجموعه اختار من 75 ل 80% من وزنك الفعلي ل 3 عدات',
+      },
+      {
+        en: 'Two to four warm-up sets for a heavy exercise: ramp from about 50%, then 75% to 80%, then 85% to 90% for 1 to 3 reps.',
+        ar: '2-4 مجاميع تسخين (تمرين تقيل): استخدم حوالي 50% من الوزن الفعلي من 3 عدات ل 6 عدات. تاني مجموعه اختار من 75 ل 80% من وزنك الفعلي ل 3 عدات. اختار من 85 ل 90% من وزنك الفعلي ل 1-3 عدات',
+      },
+    ],
   },
 ];
 
@@ -86,7 +179,7 @@ export const notes = {
     'Train close to true muscular failure according to coach instructions.',
   ],
   ar: [
-    'لا تغير البرنامج لمدة ١٢ أسبوع.',
+    'لا تغير البرنامج لمدة 12 أسبوع.',
     'لا تضيف مجموعات إضافية.',
     'لا تبدل التمارين إلا إذا كان الجهاز غير متاح.',
     'التقدم يكون فقط بزيادة الوزن أو العدات.',

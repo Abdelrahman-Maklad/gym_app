@@ -4,7 +4,7 @@ import { GradientBackground } from '../components/GradientBackground';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { ExerciseCard } from '../components/ExerciseCard';
 import { SecondaryButton } from '../components/Buttons';
-import { fullBodyOne } from '../data/workout';
+import { workoutDaysById } from '../data/workout';
 import { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../context/LanguageContext';
 import { spacing } from '../theme';
@@ -17,16 +17,18 @@ const exerciseImages = [
   require('../../assets/card_image_4.jpg'),
 ];
 
-export function WorkoutDayScreen({ navigation }: Props) {
+export function WorkoutDayScreen({ route, navigation }: Props) {
   const { width, height } = useWindowDimensions();
-  const { isRTL, t } = useLanguage();
+  const { language, isRTL, t } = useLanguage();
   const compact = height < 760;
   const cardWidth = Math.min(width - spacing.lg * 2, 372);
-  const cardHeight = compact ? 570 : 620;
+  const cardHeight = compact ? 590 : 640;
+  const day = workoutDaysById[route.params.dayId] ?? workoutDaysById['full-body-1'];
+  const title = language === 'ar' ? day.titleAr : day.titleEn;
 
   return (
     <GradientBackground>
-      <ScreenHeader title={t('Full Body #1', 'اليوم الأول')} subtitle={t('Swipe between exercises', 'اسحب بين التمارين')} navigation={navigation} showBack />
+      <ScreenHeader title={title} subtitle={t(`${day.exercises.length} exercises`, `${day.exercises.length} تمارين`)} navigation={navigation} showBack />
 
       <View style={styles.toolbarWrap}>
         <View style={[styles.toolbar, isRTL && styles.rowRtl]}>
@@ -41,7 +43,7 @@ export function WorkoutDayScreen({ navigation }: Props) {
 
       <View style={styles.carouselWrap}>
         <FlatList
-          data={fullBodyOne}
+          data={day.exercises}
           keyExtractor={(item) => item.id}
           horizontal
           inverted={isRTL}
@@ -53,9 +55,7 @@ export function WorkoutDayScreen({ navigation }: Props) {
           contentContainerStyle={styles.carouselContent}
           ItemSeparatorComponent={() => <View style={{ width: spacing.lg }} />}
           getItemLayout={(_, index) => ({ length: cardWidth + spacing.lg, offset: (cardWidth + spacing.lg) * index, index })}
-          renderItem={({ item, index }) => (
-            <ExerciseCard exercise={item} image={exerciseImages[index % exerciseImages.length]} width={cardWidth} height={cardHeight} />
-          )}
+          renderItem={({ item, index }) => <ExerciseCard exercise={item} image={exerciseImages[index % exerciseImages.length]} width={cardWidth} height={cardHeight} />}
         />
       </View>
     </GradientBackground>
@@ -64,6 +64,7 @@ export function WorkoutDayScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   toolbarWrap: {
+    display: 'none',
     paddingHorizontal: spacing.lg,
   },
   toolbar: {
@@ -75,6 +76,10 @@ const styles = StyleSheet.create({
   },
   toolbarButton: {
     flex: 1,
+  },
+  textRtl: {
+    textAlign: 'right',
+    writingDirection: 'rtl',
   },
   carouselWrap: {
     flex: 1,

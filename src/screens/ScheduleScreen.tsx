@@ -4,7 +4,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArrowRight, Dumbbell, Moon } from 'lucide-react-native';
 import { GradientBackground } from '../components/GradientBackground';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { schedule } from '../data/workout';
+import { schedule, workoutDaysById } from '../data/workout';
 import { RootStackParamList } from '../navigation/types';
 import { useLanguage } from '../context/LanguageContext';
 import { colors, fonts, spacing } from '../theme';
@@ -63,27 +63,20 @@ export function ScheduleScreen({ navigation }: Props) {
             const workout = item.type === 'workout';
             const title = language === 'ar' ? item.titleAr : item.titleEn;
             const Icon = workout ? Dumbbell : Moon;
+            const exerciseCount = workout ? workoutDaysById[item.dayId].exercises.length : 0;
 
-             return (
-                <Pressable
-                  accessibilityRole={workout ? 'button' : undefined}
-                 accessibilityLabel={
-                   workout
-                     ? t(`Open ${title}`, `افتح ${title}`)
-                     : t(`${title}. Recovery day.`, `${title}. يوم استشفاء.`)
-                 }
-                 accessibilityHint={
-                   workout
-                     ? t('Shows the workout details for this day', 'يعرض تفاصيل التمرين لهذا اليوم')
-                     : undefined
-                 }
-                 accessibilityState={{ disabled: !workout }}
-                 disabled={!workout}
-                 onPress={() => {
-                   if (workout) navigation.navigate('WorkoutDay');
-                 }}
-                  style={[styles.cardShell, { width: cardWidth, height: cardHeight }]}
-                >
+            return (
+              <Pressable
+                accessibilityRole={workout ? 'button' : undefined}
+                accessibilityLabel={workout ? t(`Open ${title}`, `افتح ${title}`) : t(`${title}. Recovery day.`, `${title}. يوم استشفاء.`)}
+                accessibilityHint={workout ? t('Shows the workout details for this day', 'يعرض تفاصيل التمرين لهذا اليوم') : undefined}
+                accessibilityState={{ disabled: !workout }}
+                disabled={!workout}
+                onPress={() => {
+                  if (workout) navigation.navigate('WorkoutDay', { dayId: item.dayId });
+                }}
+                style={[styles.cardShell, { width: cardWidth, height: cardHeight }]}
+              >
                 <ImageBackground source={item.image} resizeMode="cover" style={styles.cardImageWrap} imageStyle={styles.cardImage}>
                   <LinearGradient colors={['rgba(0,0,0,0.04)', 'rgba(0,0,0,0.28)', 'rgba(0,0,0,0.92)']} locations={[0, 0.42, 1]} style={StyleSheet.absoluteFill} />
                   <View style={[styles.cardChrome, compact && styles.cardChromeCompact, isRTL && styles.rtl]}>
@@ -105,7 +98,7 @@ export function ScheduleScreen({ navigation }: Props) {
 
                       <View style={[styles.metrics, compact && styles.metricsCompact, isRTL && styles.rowRtl]}>
                         <View style={styles.metricTextOnly}>
-                          <Text style={styles.metricValue}>{workout ? '3' : '0'}</Text>
+                          <Text style={styles.metricValue}>{exerciseCount}</Text>
                           <Text style={styles.metricLabel}>{t('Exercises', 'تمارين')}</Text>
                         </View>
                       </View>
@@ -119,8 +112,8 @@ export function ScheduleScreen({ navigation }: Props) {
                     </View>
                   </View>
                 </ImageBackground>
-                </Pressable>
-              );
+              </Pressable>
+            );
           }}
         />
       </View>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ImageBackground, ImageSourcePropType, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Check, Pause, Play, Timer, Weight } from 'lucide-react-native';
+import { ImageBackground, ImageSourcePropType, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { Check, ExternalLink, Pause, Play, RotateCcw, Save, Timer, Weight } from 'lucide-react-native';
 import { Exercise } from '../data/workout';
 import { useLanguage } from '../context/LanguageContext';
 import { colors, fonts, spacing } from '../theme';
@@ -45,6 +46,10 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
   }, [remaining]);
 
   const latestSet = sets[0];
+  const openLink = (url?: string) => {
+    if (!url) return;
+    void Linking.openURL(url);
+  };
 
   const saveSet = () => {
     if (!weight.trim() || !reps.trim()) return;
@@ -82,12 +87,43 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
             </View>
           ) : null}
         </View>
-      </ImageBackground>
 
-      <View style={[styles.bottomContent, isRTL && styles.rtl]}>
+        {exercise.videoUrl ? (
+          <Pressable
+            onPress={() => openLink(exercise.videoUrl)}
+            style={styles.imagePlayButton}
+            accessibilityRole="link"
+            accessibilityLabel={t('Play exercise video', 'Play exercise video')}
+          >
+            <Play size={24} color={colors.text} fill={colors.text} />
+          </Pressable>
+        ) : null}
+
+        <BlurView intensity={78} tint="dark" style={[styles.bottomContent, isRTL && styles.rtl]}>
             <Text numberOfLines={2} style={[styles.note, isRTL && styles.textRtl]}>
               {exercise.notesAr}
             </Text>
+
+            <View style={[styles.linkRow, isRTL && styles.rowRtl]}>
+              {exercise.videoUrl ? (
+                <Pressable
+                  onPress={() => openLink(exercise.videoUrl)}
+                  style={styles.videoButton}
+                  accessibilityRole="link"
+                  accessibilityLabel={t('Play exercise video', 'شغل فيديو التمرين')}
+                >
+                  <Play size={18} color={colors.text} fill={colors.text} />
+                </Pressable>
+              ) : null}
+              {exercise.alternatives.map((alternative) => (
+                <Pressable key={alternative.name} onPress={() => openLink(alternative.videoUrl)} style={[styles.altVideoButton, isRTL && styles.rowRtl]} accessibilityRole="link">
+                  <ExternalLink size={14} color={colors.text} />
+                  <Text numberOfLines={1} style={styles.altVideoButtonText}>
+                    {alternative.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
 
             <View style={[styles.stats, isRTL && styles.rowRtl]}>
               <View style={styles.stat}>
@@ -105,18 +141,19 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
             </View>
 
             <View style={styles.controls}>
-              <View style={styles.logBox}>
+              <View style={[styles.logBox, isRTL && styles.rowRtl]}>
                 <View style={[styles.boxTitle, isRTL && styles.rowRtl]}>
-                  <Weight size={15} color="#202020" />
+                  <Weight size={15} color={colors.text} />
                   <Text style={styles.boxLabel}>{t('Weight Log', 'تسجيل الوزن')}</Text>
                 </View>
                 <View style={[styles.inputs, isRTL && styles.rowRtl]}>
+                  <Weight size={18} color={colors.text} />
                   <TextInput
                     value={weight}
                     onChangeText={setWeight}
                     keyboardType="decimal-pad"
                     placeholder={t('kg', 'كجم')}
-                    placeholderTextColor="rgba(0,0,0,0.38)"
+                    placeholderTextColor="rgba(255,255,255,0.48)"
                     style={[styles.input, isRTL && styles.textRtl]}
                   />
                   <TextInput
@@ -124,46 +161,61 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                     onChangeText={setReps}
                     keyboardType="number-pad"
                     placeholder={t('reps', 'عدات')}
-                    placeholderTextColor="rgba(0,0,0,0.38)"
+                    placeholderTextColor="rgba(255,255,255,0.48)"
                     style={[styles.input, isRTL && styles.textRtl]}
                   />
                 </View>
                 <Pressable onPress={saveSet} style={styles.saveButton}>
+                  <Save size={16} color={colors.text} />
                   <Text style={styles.saveText}>{t('Save Set', 'احفظ')}</Text>
                 </Pressable>
               </View>
 
               <View style={styles.timerBox}>
                 <View style={[styles.boxTitle, isRTL && styles.rowRtl]}>
-                  <Timer size={15} color="#202020" />
+                  <Timer size={15} color={colors.text} />
                   <Text style={styles.boxLabel}>{t('Timer', 'المؤقت')}</Text>
                 </View>
-                <Text style={styles.timerText}>{timerLabel}</Text>
-                <View style={[styles.controlActions, isRTL && styles.rowRtl]}>
-                  <Pressable onPress={toggleTimer} style={styles.lightButton}>
-                    {running ? <Pause size={15} color={colors.primaryInk} /> : <Play size={15} color={colors.primaryInk} />}
+                <View style={[styles.timerControlRow, isRTL && styles.rowRtl]}>
+                  <Timer size={18} color={colors.text} />
+                  <Text style={styles.timerText}>{timerLabel}</Text>
+                  <View style={[styles.controlActions, isRTL && styles.rowRtl]}>
+                    <Pressable onPress={toggleTimer} style={styles.lightButton}>
+                    {running ? <Pause size={16} color={colors.text} /> : <Play size={16} color={colors.text} fill={colors.text} />}
                     <Text style={styles.lightButtonText}>{running ? t('Pause', 'إيقاف') : t('Start', 'ابدأ')}</Text>
-                  </Pressable>
-                  <Pressable
+                    </Pressable>
+                    <Pressable
                     onPress={() => {
                       setRunning(false);
                       setRemaining(REST_SECONDS);
                     }}
                     style={styles.darkButton}
                   >
-                    <Text style={styles.darkButtonText}>{t('Reset', 'إعادة')}</Text>
-                  </Pressable>
+                    <RotateCcw size={16} color={colors.text} />
+                    </Pressable>
+                  </View>
                 </View>
               </View>
             </View>
 
             <View style={[styles.footer, isRTL && styles.rowRtl]}>
               <Text numberOfLines={1} style={[styles.alternatives, isRTL && styles.textRtl]}>
-                {exercise.alternatives.join(' / ')}
+                {exercise.alternatives.map((alternative) => alternative.name).join(' / ') || t('No listed alternatives', 'لا يوجد بدائل محددة')}
               </Text>
-              <Text style={styles.latest}>{latestSet ? `${latestSet.weight} x ${latestSet.reps}` : t('No logs', 'لا يوجد')}</Text>
+              <View style={[styles.logHistory, isRTL && styles.rowRtl]}>
+                {sets.length === 0 ? (
+                  <Text style={styles.latest}>{t('No logs', 'لا يوجد')}</Text>
+                ) : (
+                  sets.map((set, index) => (
+                    <Text key={set.id} numberOfLines={1} style={styles.logEntry}>
+                      {index + 1}. {set.weight} x {set.reps}
+                    </Text>
+                  ))
+                )}
+              </View>
             </View>
-      </View>
+        </BlurView>
+      </ImageBackground>
     </View>
   );
 }
@@ -182,12 +234,12 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   cardImage: {
-    height: 230,
+    flex: 1,
+    justifyContent: 'space-between',
     backgroundColor: '#111',
   },
   cardImageRadius: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderRadius: 24,
   },
   topLine: {
     flexDirection: 'row',
@@ -214,9 +266,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   bottomContent: {
-    flex: 1,
+    minHeight: 410,
     borderRadius: 0,
-    backgroundColor: '#F7F7F2',
+    backgroundColor: 'rgba(0,0,0,0.24)',
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -238,10 +290,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  imagePlayButton: {
+    position: 'absolute',
+    top: 118,
+    alignSelf: 'center',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
   note: {
-    color: 'rgba(0,0,0,0.64)',
+    color: 'rgba(255,255,255,0.78)',
     fontSize: 13,
     lineHeight: 18,
+  },
+  linkRow: {
+    minHeight: 34,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  videoButton: {
+    display: 'none',
+    width: 42,
+    minHeight: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  altVideoButton: {
+    flexGrow: 1,
+    flexBasis: '48%',
+    minHeight: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  altVideoButtonText: {
+    flexShrink: 1,
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '900',
   },
   stats: {
     flexDirection: 'row',
@@ -252,13 +356,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statValue: {
-    color: '#202020',
+    color: colors.text,
     fontFamily: fonts.display,
     fontSize: 19,
     fontWeight: '900',
   },
   statLabel: {
-    color: 'rgba(0,0,0,0.54)',
+    color: 'rgba(255,255,255,0.62)',
     fontSize: 11,
     marginTop: 1,
   },
@@ -266,61 +370,69 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   timerBox: {
-    minHeight: 88,
-    borderRadius: 0,
-    backgroundColor: '#FFFFFF',
-    padding: spacing.md,
-    justifyContent: 'space-between',
+    minHeight: 40,
+    justifyContent: 'center',
   },
   logBox: {
-    minHeight: 100,
-    borderRadius: 0,
-    backgroundColor: '#FFFFFF',
-    padding: spacing.md,
-    justifyContent: 'space-between',
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   boxTitle: {
+    display: 'none',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
   },
   boxLabel: {
-    color: '#202020',
+    color: colors.text,
     fontFamily: fonts.display,
     fontSize: 12,
     fontWeight: '900',
     textTransform: 'uppercase',
   },
   timerText: {
-    color: '#202020',
+    color: colors.text,
     fontFamily: fonts.display,
     fontSize: 27,
     fontWeight: '900',
   },
+  timerControlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: spacing.md,
+  },
   controlActions: {
     flexDirection: 'row',
+    marginLeft: 'auto',
     gap: spacing.xs,
   },
   darkButton: {
-    flex: 1,
-    minHeight: 32,
+    width: 34,
+    height: 34,
     borderRadius: 16,
-    backgroundColor: '#E8E8E3',
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
   },
   darkButtonText: {
-    color: '#202020',
+    color: colors.text,
     fontSize: 11,
     fontWeight: '900',
   },
   lightButton: {
-    flex: 1,
-    minHeight: 32,
+    width: 34,
+    height: 34,
     borderRadius: 16,
-    backgroundColor: colors.text,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -328,33 +440,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   lightButtonText: {
-    color: colors.primaryInk,
+    display: 'none',
+    color: colors.text,
     fontSize: 11,
     fontWeight: '900',
   },
   inputs: {
+    flex: 1,
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.xs,
   },
   input: {
     flex: 1,
     minHeight: 34,
-    borderRadius: 0,
-    backgroundColor: '#EFEFEB',
-    color: '#202020',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    color: colors.text,
     paddingHorizontal: spacing.sm,
     fontSize: 12,
     fontWeight: '900',
   },
   saveButton: {
-    minHeight: 34,
-    borderRadius: 0,
-    backgroundColor: colors.text,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveText: {
-    color: colors.primaryInk,
+    display: 'none',
+    color: colors.text,
     fontSize: 12,
     fontWeight: '900',
   },
@@ -365,11 +483,25 @@ const styles = StyleSheet.create({
   },
   alternatives: {
     flex: 1,
-    color: 'rgba(0,0,0,0.54)',
+    color: 'rgba(255,255,255,0.62)',
     fontSize: 12,
   },
+  logHistory: {
+    maxWidth: 132,
+    maxHeight: 44,
+    flexShrink: 0,
+    alignItems: 'flex-end',
+    gap: 2,
+    overflow: 'hidden',
+  },
+  logEntry: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 12,
+    fontWeight: '900',
+  },
   latest: {
-    color: '#202020',
+    color: colors.text,
     fontFamily: fonts.display,
     fontSize: 13,
     fontWeight: '900',

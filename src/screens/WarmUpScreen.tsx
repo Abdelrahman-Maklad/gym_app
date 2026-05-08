@@ -1,6 +1,6 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Activity, CircleDot } from 'lucide-react-native';
+import { Activity, CircleDot, ExternalLink } from 'lucide-react-native';
 import { GradientBackground } from '../components/GradientBackground';
 import { GlassCard } from '../components/GlassCard';
 import { PrimaryButton } from '../components/Buttons';
@@ -28,16 +28,21 @@ export function WarmUpScreen({ navigation }: Props) {
                 </View>
                 <Text style={[styles.title, isRTL && styles.textRtl]}>{language === 'ar' ? section.titleAr : section.titleEn}</Text>
               </View>
-              {(language === 'ar' ? section.itemsAr : section.itemsEn).map((item) => (
-                <View key={item} style={[styles.item, isRTL && styles.rowRtl]}>
+              {section.items.map((item) => (
+                <View key={`${item.en}-${item.videoUrl ?? 'text'}`} style={[styles.item, isRTL && styles.rowRtl]}>
                   <CircleDot size={16} color={colors.cyan} />
-                  <Text style={[styles.itemText, isRTL && styles.textRtl]}>{item}</Text>
+                  <Text style={[styles.itemText, isRTL && styles.textRtl]}>{language === 'ar' ? item.ar : item.en}</Text>
+                  {item.videoUrl ? (
+                    <Pressable onPress={() => item.videoUrl && Linking.openURL(item.videoUrl)} style={styles.linkButton} accessibilityRole="link">
+                      <ExternalLink size={15} color={colors.primaryInk} />
+                    </Pressable>
+                  ) : null}
                 </View>
               ))}
             </View>
           </GlassCard>
         ))}
-        <PrimaryButton onPress={() => navigation.navigate('WorkoutDay')}>{t('Start Workout', 'ابدأ التمرين')}</PrimaryButton>
+        <PrimaryButton onPress={() => navigation.goBack()}>{t('Back to Workout', 'ارجع للتمرين')}</PrimaryButton>
       </ScrollView>
     </GradientBackground>
   );
@@ -94,5 +99,13 @@ const styles = StyleSheet.create({
     color: colors.secondaryText,
     fontSize: 16,
     lineHeight: 24,
+  },
+  linkButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.text,
   },
 });
