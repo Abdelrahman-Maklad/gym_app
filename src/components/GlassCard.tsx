@@ -23,10 +23,10 @@ const styles = StyleSheet.create({
   },
   wrapBase: {
     borderColor: colors.surfaceBorder,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceMuted,
   },
   wrapStrong: {
-    borderColor: colors.surfaceBorder,
+    borderColor: colors.accentBorder,
     backgroundColor: colors.surfaceStrong,
   },
   content: {

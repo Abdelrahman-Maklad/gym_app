@@ -8,9 +8,14 @@ type TimerCircleProps = {
   total: number;
   checkpoint: boolean;
   completed: boolean;
+  labels: {
+    restComplete: string;
+    checkpointReached: string;
+    restTimer: string;
+  };
 };
 
-export function TimerCircle({ remaining, total, checkpoint, completed }: TimerCircleProps) {
+export function TimerCircle({ remaining, total, checkpoint, completed, labels }: TimerCircleProps) {
   const { width } = useWindowDimensions();
   const frameSize = Math.max(236, Math.min(width - 40, 300));
   const size = frameSize - 22;
@@ -32,7 +37,7 @@ export function TimerCircle({ remaining, total, checkpoint, completed }: TimerCi
     <View style={[styles.root, { width: frameSize, height: frameSize }]}> 
       <View style={[styles.glow, { width: glowSize, height: glowSize, borderRadius: glowSize / 2 }]} />
       <Svg width={size} height={size} style={styles.svg}>
-        <Circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.10)" strokeWidth={stroke} fill="transparent" />
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={colors.surfaceBorder} strokeWidth={stroke} fill="transparent" />
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -54,7 +59,7 @@ export function TimerCircle({ remaining, total, checkpoint, completed }: TimerCi
           </View>
         ) : null}
         <Text adjustsFontSizeToFit minimumFontScale={0.72} numberOfLines={1} style={[styles.time, { fontSize: Math.round(size * 0.19) }]}>{minutes}:{seconds}</Text>
-        <Text style={[styles.caption, { maxWidth: centerSize - 36 }]}>{completed ? 'Rest complete' : checkpoint ? 'Checkpoint reached' : 'Rest timer'}</Text>
+        <Text style={[styles.caption, { maxWidth: centerSize - 36 }]}>{completed ? labels.restComplete : checkpoint ? labels.checkpointReached : labels.restTimer}</Text>
       </View>
     </View>
   );
@@ -77,7 +82,7 @@ const styles = StyleSheet.create({
   center: {
     borderWidth: 1,
     borderColor: colors.glassBorder,
-    backgroundColor: 'rgba(255,255,255,0.09)',
+    backgroundColor: colors.glass,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,

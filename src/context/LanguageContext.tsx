@@ -1,4 +1,4 @@
-import { createContext, PropsWithChildren, useContext, useMemo, useState } from 'react';
+import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 import { I18nManager } from 'react-native';
 
 type Language = 'en' | 'ar';
@@ -17,6 +17,10 @@ export function LanguageProvider({ children }: PropsWithChildren) {
   const [language, setLanguage] = useState<Language>('en');
   const isRTL = language === 'ar';
 
+  useEffect(() => {
+    I18nManager.allowRTL(true);
+  }, []);
+
   const value = useMemo<LanguageContextValue>(
     () => ({
       language,
@@ -27,9 +31,6 @@ export function LanguageProvider({ children }: PropsWithChildren) {
     }),
     [language, isRTL],
   );
-
-  I18nManager.allowRTL(true);
-
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 

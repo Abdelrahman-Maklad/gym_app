@@ -41,9 +41,19 @@ export function TimerScreen({ navigation }: Props) {
 
   return (
     <GradientBackground>
-      <ScreenHeader title={t('Rest Timer', 'مؤقت الراحة')} subtitle={t('Five-minute coach rest window', 'نافذة راحة خمس دقائق')} navigation={navigation} showBack />
+        <ScreenHeader title={t('Rest Timer', 'مؤقت الراحة')} subtitle={t('Five-minute coach rest window', 'نافذة راحة خمس دقائق')} navigation={navigation} showBack />
       <View style={styles.content}>
-        <TimerCircle remaining={remaining} total={TOTAL} checkpoint={checkpoint} completed={completed} />
+        <TimerCircle
+          remaining={remaining}
+          total={TOTAL}
+          checkpoint={checkpoint}
+          completed={completed}
+          labels={{
+            restComplete: t('Rest complete', 'اكتملت الراحة'),
+            checkpointReached: t('Checkpoint reached', 'تم الوصول لنقطة الفحص'),
+            restTimer: t('Rest timer', 'مؤقت الراحة'),
+          }}
+        />
         <GlassCard strong style={styles.statusCard}>
           <View style={[styles.statusContent, isRTL && styles.rtl]}>
             <Text style={[styles.statusTitle, isRTL && styles.textRtl]}>{completed ? t('Completed', 'اكتمل') : checkpoint ? t('Checkpoint', 'نقطة فحص') : t('In progress', 'قيد التشغيل')}</Text>

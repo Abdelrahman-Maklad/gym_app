@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ImageBackground, ImageSourcePropType, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { Check, ExternalLink, Pause, Play, RotateCcw, Save, Timer, Weight } from 'lucide-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, ImageBackground, ImageSourcePropType, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Check, ChevronDown, ChevronUp, Dumbbell, ExternalLink, Info, Menu, Pause, Play, RotateCcw, Save, Timer, Weight } from 'lucide-react-native';
 import { Exercise } from '../data/workout';
 import { useLanguage } from '../context/LanguageContext';
 import { colors, fonts, spacing } from '../theme';
@@ -15,29 +14,59 @@ type ExerciseCardProps = {
 
 type SavedSet = {
   id: number;
+  exerciseName: string;
   weight: string;
+  weightType: string;
+  weightUnit: string;
   reps: string;
 };
 
 const REST_SECONDS = 5 * 60;
+
+const weightTypes = [
+  { id: 'dumbbell', label: 'DB', unit: 'kg', step: 0.5, Icon: Dumbbell },
+  { id: 'plate', label: 'Plate', unit: 'plates', step: 1, Icon: Menu },
+  { id: 'weight', label: 'Weight', unit: 'kg', step: 0.5, Icon: Weight },
+];
 
 export function ExerciseCard({ exercise, image, width, height }: ExerciseCardProps) {
   const { isRTL, t } = useLanguage();
   const [remaining, setRemaining] = useState(REST_SECONDS);
   const [running, setRunning] = useState(false);
   const [weight, setWeight] = useState('');
+  const [weightTypeIndex, setWeightTypeIndex] = useState(0);
   const [reps, setReps] = useState('');
+  const [selectedExerciseName, setSelectedExerciseName] = useState(exercise.name);
   const [sets, setSets] = useState<SavedSet[]>([]);
+  const [noteVisible, setNoteVisible] = useState(false);
+  const [logsExpanded, setLogsExpanded] = useState(false);
+  const weightIconTransition = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (!running || remaining <= 0) return undefined;
+    if (!running) return undefined;
 
     const interval = setInterval(() => {
-      setRemaining((current) => Math.max(0, current - 1));
+      setRemaining((current) => {
+        if (current <= 1) {
+          setRunning(false);
+          return 0;
+        }
+
+        return current - 1;
+      });
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [running, remaining]);
+  }, [running]);
+
+  useEffect(() => {
+    weightIconTransition.setValue(0);
+    Animated.timing(weightIconTransition, {
+      toValue: 1,
+      duration: 170,
+      useNativeDriver: true,
+    }).start();
+  }, [weightIconTransition, weightTypeIndex]);
 
   const timerLabel = useMemo(() => {
     const minutes = Math.floor(remaining / 60).toString().padStart(2, '0');
@@ -46,6 +75,39 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
   }, [remaining]);
 
   const latestSet = sets[0];
+  const weightType = weightTypes[weightTypeIndex];
+  const WeightTypeIcon = weightType.Icon;
+  const weightIconAnimatedStyle = {
+    opacity: weightIconTransition,
+    transform: [
+      {
+        scale: weightIconTransition.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0.78, 1],
+        }),
+      },
+      {
+        translateY: weightIconTransition.interpolate({
+          inputRange: [0, 1],
+          outputRange: [4, 0],
+        }),
+      },
+    ],
+  };
+
+  const formatWeightValue = (value: number) => (Number.isInteger(value) ? value.toString() : value.toFixed(1));
+
+  const cycleWeightType = (direction: 1 | -1) => {
+    setWeightTypeIndex((current) => (current + direction + weightTypes.length) % weightTypes.length);
+  };
+
+  const adjustWeight = (direction: 1 | -1) => {
+    const current = Number.parseFloat(weight.replace(',', '.'));
+    const base = Number.isFinite(current) ? current : 0;
+    const next = Math.max(0, base + direction * weightType.step);
+    setWeight(formatWeightValue(next));
+  };
+
   const openLink = (url?: string) => {
     if (!url) return;
     void Linking.openURL(url);
@@ -54,7 +116,7 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
   const saveSet = () => {
     if (!weight.trim() || !reps.trim()) return;
 
-    setSets((current) => [{ id: Date.now(), weight: weight.trim(), reps: reps.trim() }, ...current]);
+    setSets((current) => [{ id: Date.now(), exerciseName: selectedExerciseName, weight: weight.trim(), weightType: weightType.label, weightUnit: weightType.unit, reps: reps.trim() }, ...current]);
     setWeight('');
     setReps('');
   };
@@ -72,9 +134,9 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
   return (
     <View style={[styles.shell, { width, height }]}>
       <ImageBackground source={image} resizeMode="cover" style={styles.cardImage} imageStyle={styles.cardImageRadius}>
-        <View style={[styles.topLine, isRTL && styles.rowRtl]}>
+        <View style={styles.topLine}>
           <View style={styles.topTitleBlock}>
-            <Text style={[styles.topName, isRTL && styles.textRtl]} numberOfLines={2}>
+            <Text style={styles.topName} numberOfLines={2}>
               {exercise.name}
             </Text>
             <Text style={[styles.topSubtitle, isRTL && styles.textRtl]}>
@@ -88,6 +150,22 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
           ) : null}
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Show exercise note', 'Show exercise note')}
+          onPress={() => setNoteVisible((current) => !current)}
+          style={styles.noteIconButton}
+        >
+          <Info size={18} color={colors.text} />
+        </Pressable>
+
+        {noteVisible ? (
+          <View style={styles.notePopover}>
+            <View style={styles.notePopoverArrow} />
+            <Text style={[styles.notePopoverText, isRTL && styles.textRtl]}>{t(exercise.notesEn, exercise.notesAr)}</Text>
+          </View>
+        ) : null}
+
         {exercise.videoUrl ? (
           <Pressable
             onPress={() => openLink(exercise.videoUrl)}
@@ -99,10 +177,17 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
           </Pressable>
         ) : null}
 
-        <BlurView intensity={78} tint="dark" style={[styles.bottomContent, isRTL && styles.rtl]}>
-            <Text numberOfLines={2} style={[styles.note, isRTL && styles.textRtl]}>
-              {exercise.notesAr}
-            </Text>
+        <View style={[styles.bottomContent, isRTL && styles.rtl]}>
+            <View style={[styles.noteSection, isRTL && styles.rowRtl]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Show exercise note', 'اعرض ملاحظة التمرين')} onPress={() => setNoteVisible((current) => !current)} style={styles.noteButton}>
+                <Text style={styles.noteButtonText}>{t('Note', 'ملاحظة')}</Text>
+              </Pressable>
+              {noteVisible ? (
+                <Text numberOfLines={2} style={[styles.note, isRTL && styles.textRtl]}>
+                  {t(exercise.notesEn, exercise.notesAr)}
+                </Text>
+              ) : null}
+            </View>
 
             <View style={[styles.linkRow, isRTL && styles.rowRtl]}>
               {exercise.videoUrl ? (
@@ -116,7 +201,13 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                 </Pressable>
               ) : null}
               {exercise.alternatives.map((alternative) => (
-                <Pressable key={alternative.name} onPress={() => openLink(alternative.videoUrl)} style={[styles.altVideoButton, isRTL && styles.rowRtl]} accessibilityRole="link">
+                <Pressable
+                  key={alternative.name}
+                  onPress={() => openLink(alternative.videoUrl)}
+                  style={[styles.altVideoButton, isRTL && styles.rowRtl]}
+                  accessibilityRole="link"
+                  accessibilityLabel={t(`Open video for ${alternative.name}`, `افتح فيديو ${alternative.name}`)}
+                >
                   <ExternalLink size={14} color={colors.text} />
                   <Text numberOfLines={1} style={styles.altVideoButtonText}>
                     {alternative.name}
@@ -124,6 +215,20 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                 </Pressable>
               ))}
             </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.exerciseSelectorScroll} contentContainerStyle={[styles.exerciseSelector, isRTL && styles.rowRtl]}>
+              {[exercise.name, ...exercise.alternatives.map((alternative) => alternative.name)].map((name) => {
+                const active = selectedExerciseName === name;
+
+                return (
+                  <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => setSelectedExerciseName(name)} style={[styles.exerciseOption, active && styles.exerciseOptionActive]}>
+                    <Text numberOfLines={1} style={[styles.exerciseOptionText, active && styles.exerciseOptionTextActive]}>
+                      {name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
             <View style={[styles.stats, isRTL && styles.rowRtl]}>
               <View style={styles.stat}>
@@ -147,27 +252,46 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                   <Text style={styles.boxLabel}>{t('Weight Log', 'تسجيل الوزن')}</Text>
                 </View>
                 <View style={[styles.inputs, isRTL && styles.rowRtl]}>
-                  <Weight size={18} color={colors.text} />
+                  <View style={styles.weightTypeControl}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('Previous weight type', 'Previous weight type')} onPress={() => cycleWeightType(-1)} style={styles.weightTypeArrow}>
+                      <ChevronUp size={12} color={colors.text} />
+                    </Pressable>
+                    <Animated.View style={[styles.weightTypeIcon, weightIconAnimatedStyle]}>
+                      <WeightTypeIcon size={18} color={colors.text} />
+                    </Animated.View>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('Next weight type', 'Next weight type')} onPress={() => cycleWeightType(1)} style={styles.weightTypeArrow}>
+                      <ChevronDown size={12} color={colors.text} />
+                    </Pressable>
+                  </View>
                   <TextInput
+                    accessibilityLabel={t('Exercise weight input', 'حقل وزن التمرين')}
                     value={weight}
                     onChangeText={setWeight}
                     keyboardType="decimal-pad"
-                    placeholder={t('kg', 'كجم')}
-                    placeholderTextColor="rgba(255,255,255,0.48)"
+                    placeholder={weightType.unit}
+                    placeholderTextColor={colors.mutedText}
                     style={[styles.input, isRTL && styles.textRtl]}
                   />
+                  <View style={styles.weightStepper}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('Increase weight', 'Increase weight')} onPress={() => adjustWeight(1)} style={styles.weightStepButton}>
+                      <ChevronUp size={12} color={colors.text} />
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('Decrease weight', 'Decrease weight')} onPress={() => adjustWeight(-1)} style={styles.weightStepButton}>
+                      <ChevronDown size={12} color={colors.text} />
+                    </Pressable>
+                  </View>
                   <TextInput
+                    accessibilityLabel={t('Exercise repetitions input', 'حقل عدات التمرين')}
                     value={reps}
                     onChangeText={setReps}
                     keyboardType="number-pad"
                     placeholder={t('reps', 'عدات')}
-                    placeholderTextColor="rgba(255,255,255,0.48)"
+                    placeholderTextColor={colors.mutedText}
                     style={[styles.input, isRTL && styles.textRtl]}
                   />
                 </View>
-                <Pressable onPress={saveSet} style={styles.saveButton}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('Save current set', 'احفظ المجموعة الحالية')} onPress={saveSet} style={styles.saveButton}>
                   <Save size={16} color={colors.text} />
-                  <Text style={styles.saveText}>{t('Save Set', 'احفظ')}</Text>
                 </Pressable>
               </View>
 
@@ -180,11 +304,12 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                   <Timer size={18} color={colors.text} />
                   <Text style={styles.timerText}>{timerLabel}</Text>
                   <View style={[styles.controlActions, isRTL && styles.rowRtl]}>
-                    <Pressable onPress={toggleTimer} style={styles.lightButton}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={running ? t('Pause exercise timer', 'أوقف مؤقت التمرين') : t('Start exercise timer', 'ابدأ مؤقت التمرين')} onPress={toggleTimer} style={styles.lightButton}>
                     {running ? <Pause size={16} color={colors.text} /> : <Play size={16} color={colors.text} fill={colors.text} />}
-                    <Text style={styles.lightButtonText}>{running ? t('Pause', 'إيقاف') : t('Start', 'ابدأ')}</Text>
                     </Pressable>
                     <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Reset exercise timer', 'أعد ضبط مؤقت التمرين')}
                     onPress={() => {
                       setRunning(false);
                       setRemaining(REST_SECONDS);
@@ -198,23 +323,35 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
               </View>
             </View>
 
-            <View style={[styles.footer, isRTL && styles.rowRtl]}>
-              <Text numberOfLines={1} style={[styles.alternatives, isRTL && styles.textRtl]}>
-                {exercise.alternatives.map((alternative) => alternative.name).join(' / ') || t('No listed alternatives', 'لا يوجد بدائل محددة')}
-              </Text>
-              <View style={[styles.logHistory, isRTL && styles.rowRtl]}>
+            <View style={styles.footer}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={logsExpanded ? t('Collapse weight logs', 'Collapse weight logs') : t('Expand weight logs', 'Expand weight logs')}
+                onPress={() => {
+                  if (sets.length > 1) setLogsExpanded((current) => !current);
+                }}
+                style={styles.logToggle}
+              >
+                {logsExpanded ? <ChevronUp size={16} color={colors.text} /> : <ChevronDown size={16} color={colors.text} />}
+              </Pressable>
+              <ScrollView style={[styles.logHistory, logsExpanded && styles.logHistoryExpanded]} contentContainerStyle={styles.logHistoryContent} nestedScrollEnabled showsVerticalScrollIndicator={logsExpanded}>
                 {sets.length === 0 ? (
                   <Text style={styles.latest}>{t('No logs', 'لا يوجد')}</Text>
                 ) : (
-                  sets.map((set, index) => (
-                    <Text key={set.id} numberOfLines={1} style={styles.logEntry}>
-                      {index + 1}. {set.weight} x {set.reps}
-                    </Text>
+                  (logsExpanded ? sets : sets.slice(0, 1)).map((set, index) => (
+                    <View key={set.id} style={[styles.logEntry, isRTL && styles.rowRtl]}>
+                      <Text numberOfLines={1} style={styles.logValue}>
+                        {logsExpanded ? index + 1 : sets.length}. {set.weight} {set.weightUnit} {set.weightType} x {set.reps}
+                      </Text>
+                      <Text numberOfLines={1} style={[styles.logExercise, isRTL && styles.textRtl]}>
+                        {set.exerciseName}
+                      </Text>
+                    </View>
                   ))
                 )}
-              </View>
+              </ScrollView>
             </View>
-        </BlurView>
+        </View>
       </ImageBackground>
     </View>
   );
@@ -225,9 +362,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: colors.surfaceStrong,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    shadowColor: '#000',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.42,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 16 },
@@ -236,7 +371,7 @@ const styles = StyleSheet.create({
   cardImage: {
     flex: 1,
     justifyContent: 'space-between',
-    backgroundColor: '#111',
+    backgroundColor: colors.backgroundElevated,
   },
   cardImageRadius: {
     borderRadius: 24,
@@ -247,10 +382,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.md,
     padding: spacing.xl,
+    paddingRight: 72,
   },
   topTitleBlock: {
     flex: 1,
     minWidth: 0,
+    alignItems: 'flex-start',
   },
   topName: {
     color: colors.text,
@@ -259,18 +396,32 @@ const styles = StyleSheet.create({
     lineHeight: 29,
     fontWeight: '900',
     textTransform: 'uppercase',
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
   topSubtitle: {
-    color: colors.secondaryText,
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
+    borderRadius: 14,
+    backgroundColor: colors.overlaySoft,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    color: colors.text,
     fontSize: 13,
+    fontWeight: '900',
     marginTop: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
   bottomContent: {
-    minHeight: 410,
     borderRadius: 0,
-    backgroundColor: 'rgba(0,0,0,0.24)',
+    backgroundColor: colors.glassStrong,
     padding: spacing.lg,
     gap: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.surfaceBorder,
   },
   rtl: {
     direction: 'rtl',
@@ -286,7 +437,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#22C55E',
+    backgroundColor: colors.successStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -294,18 +445,81 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 118,
     alignSelf: 'center',
-    width: 58,
-    height: 58,
+    width: 60,
+    height: 60,
     borderRadius: 29,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: colors.overlaySoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: colors.glassBorder,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
   },
+  noteIconButton: {
+    position: 'absolute',
+    top: spacing.xl,
+    right: spacing.xl,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.overlaySoft,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 4,
+  },
+  notePopover: {
+    position: 'absolute',
+    top: 68,
+    right: spacing.xl,
+    width: 250,
+    borderRadius: 14,
+    backgroundColor: colors.text,
+    padding: spacing.md,
+    zIndex: 5,
+  },
+  notePopoverArrow: {
+    position: 'absolute',
+    top: -7,
+    right: 14,
+    width: 14,
+    height: 14,
+    borderRadius: 2,
+    backgroundColor: colors.text,
+    transform: [{ rotate: '45deg' }],
+  },
+  notePopoverText: {
+    color: colors.primaryInk,
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '800',
+  },
+  noteSection: {
+    display: 'none',
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  noteButton: {
+    minHeight: 34,
+    borderRadius: 17,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  noteButtonText: {
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 12,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
   note: {
-    color: 'rgba(255,255,255,0.78)',
+    flex: 1,
+    color: colors.secondaryText,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -317,12 +531,12 @@ const styles = StyleSheet.create({
   },
   videoButton: {
     display: 'none',
-    width: 42,
-    minHeight: 42,
+    width: 44,
+    minHeight: 44,
     borderRadius: 21,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.overlaySoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: colors.glassBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -330,11 +544,11 @@ const styles = StyleSheet.create({
   altVideoButton: {
     flexGrow: 1,
     flexBasis: '48%',
-    minHeight: 42,
+    minHeight: 44,
     borderRadius: 21,
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: colors.overlaySoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: colors.surfaceBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -346,6 +560,39 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 11,
     fontWeight: '900',
+  },
+  exerciseSelector: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingRight: spacing.xs,
+  },
+  exerciseSelectorScroll: {
+    flexGrow: 0,
+    height: 26,
+    maxHeight: 26,
+  },
+  exerciseOption: {
+    maxWidth: 132,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  exerciseOptionActive: {
+    backgroundColor: colors.text,
+    borderColor: colors.text,
+  },
+  exerciseOptionText: {
+    color: colors.text,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  exerciseOptionTextActive: {
+    color: colors.primaryInk,
   },
   stats: {
     flexDirection: 'row',
@@ -362,7 +609,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   statLabel: {
-    color: 'rgba(255,255,255,0.62)',
+    color: colors.mutedText,
     fontSize: 11,
     marginTop: 1,
   },
@@ -410,12 +657,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   darkButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.overlaySoft,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: colors.surfaceBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -427,23 +674,17 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   lightButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    minWidth: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: colors.glassBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-  },
-  lightButtonText: {
-    display: 'none',
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: '900',
   },
   inputs: {
     flex: 1,
@@ -451,54 +692,111 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  weightTypeControl: {
+    width: 40,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  weightTypeArrow: {
+    width: 36,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weightTypeIcon: {
+    width: 36,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  weightStepper: {
+    width: 22,
+    height: 44,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  weightStepButton: {
+    width: 22,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   input: {
     flex: 1,
-    minHeight: 34,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    minHeight: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
+    borderColor: colors.surfaceBorder,
     color: colors.text,
     paddingHorizontal: spacing.sm,
     fontSize: 12,
     fontWeight: '900',
   },
   saveButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    minWidth: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  saveText: {
-    display: 'none',
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
   },
   footer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    alignItems: 'flex-start',
+    gap: spacing.xs,
   },
-  alternatives: {
-    flex: 1,
-    color: 'rgba(255,255,255,0.62)',
-    fontSize: 12,
+  logToggle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logHistory: {
-    maxWidth: 132,
-    maxHeight: 44,
-    flexShrink: 0,
-    alignItems: 'flex-end',
+    flex: 1,
+    alignSelf: 'stretch',
+    maxHeight: 28,
+  },
+  logHistoryExpanded: {
+    maxHeight: 92,
+  },
+  logHistoryContent: {
+    alignItems: 'stretch',
     gap: 2,
-    overflow: 'hidden',
   },
   logEntry: {
+    minHeight: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    width: '100%',
+  },
+  logValue: {
     color: colors.text,
     fontFamily: fonts.display,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '900',
+    textAlign: 'left',
+  },
+  logExercise: {
+    flex: 1,
+    color: colors.text,
+    fontFamily: fonts.display,
+    fontSize: 13,
+    fontWeight: '900',
+    textAlign: 'right',
   },
   latest: {
     color: colors.text,

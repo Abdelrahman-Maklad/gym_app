@@ -33,7 +33,12 @@ export function WarmUpScreen({ navigation }: Props) {
                   <CircleDot size={16} color={colors.cyan} />
                   <Text style={[styles.itemText, isRTL && styles.textRtl]}>{language === 'ar' ? item.ar : item.en}</Text>
                   {item.videoUrl ? (
-                    <Pressable onPress={() => item.videoUrl && Linking.openURL(item.videoUrl)} style={styles.linkButton} accessibilityRole="link">
+                    <Pressable
+                      onPress={() => item.videoUrl && Linking.openURL(item.videoUrl)}
+                      style={styles.linkButton}
+                      accessibilityRole="link"
+                      accessibilityLabel={t('Open warm-up video', 'افتح فيديو الإحماء')}
+                    >
                       <ExternalLink size={15} color={colors.primaryInk} />
                     </Pressable>
                   ) : null}
@@ -101,9 +106,9 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   linkButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.text,

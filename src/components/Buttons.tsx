@@ -80,7 +80,7 @@ export function CircleIconButton({ icon: Icon, onPress, active, label, size = 44
 
 const styles = StyleSheet.create({
   primary: {
-    minHeight: 46,
+    minHeight: 48,
     borderRadius: radii.button,
     alignItems: 'center',
     justifyContent: 'center',
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
   secondary: {
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: radii.button,
     borderWidth: 1,
     borderColor: colors.surfaceBorder,
@@ -117,6 +117,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   circle: {
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

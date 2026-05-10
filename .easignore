@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+
+# Expo/local build output
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+eas-build-*.log
+
+# Native/generated folders
+.kotlin/
+ios/
+android/
+
+# logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+expo-server*.log
+
+# OS/editor
+.DS_Store
+
+# credentials/local env
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# local source workbook
+*.xlsx
+~$*.xlsx
+
+# local design notes
+.impeccable.md

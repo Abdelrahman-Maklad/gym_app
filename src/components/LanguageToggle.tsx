@@ -12,7 +12,7 @@ export function LanguageToggle() {
       onPress={toggleLanguage}
       style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
     >
-      <Languages size={18} color="#080808" strokeWidth={2.4} />
+      <Languages size={18} color={colors.primaryInk} strokeWidth={2.4} />
       <Text style={styles.code}>{language.toUpperCase()}</Text>
     </Pressable>
   );
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
   code: {
-    color: '#080808',
+    color: colors.primaryInk,
     fontSize: 9,
     fontWeight: '900',
     lineHeight: 10,

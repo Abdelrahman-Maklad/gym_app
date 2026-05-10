@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ArrowLeft, ArrowRight } from 'lucide-react-native';
 import { CircleIconButton } from './Buttons';
@@ -10,9 +11,10 @@ type ScreenHeaderProps = {
   subtitle?: string;
   navigation?: { goBack: () => void };
   showBack?: boolean;
+  rightAccessory?: ReactNode;
 };
 
-export function ScreenHeader({ title, subtitle, navigation, showBack }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, navigation, showBack, rightAccessory }: ScreenHeaderProps) {
   const { isRTL, t } = useLanguage();
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
@@ -25,7 +27,10 @@ export function ScreenHeader({ title, subtitle, navigation, showBack }: ScreenHe
           {subtitle ? <Text style={[styles.subtitle, isRTL && styles.textRtl]}>{subtitle}</Text> : null}
         </View>
       </View>
-      <LanguageToggle />
+      <View style={[styles.actions, isRTL && styles.actionsRtl]}>
+        {rightAccessory}
+        <LanguageToggle />
+      </View>
     </View>
   );
 }
@@ -54,6 +59,14 @@ const styles = StyleSheet.create({
   },
   titleBlock: {
     flex: 1,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  actionsRtl: {
+    flexDirection: 'row-reverse',
   },
   title: {
     color: colors.text,
