@@ -3,6 +3,8 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LanguageProvider } from './src/context/LanguageContext';
+import { RestTimerProvider } from './src/context/RestTimerContext';
+import { WorkoutLogProvider } from './src/context/WorkoutLogContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 export default function App() {
@@ -17,8 +19,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <LanguageProvider>
-        <StatusBar style="light" />
-        <RootNavigator />
+        <WorkoutLogProvider>
+          <RestTimerProvider>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </RestTimerProvider>
+        </WorkoutLogProvider>
       </LanguageProvider>
     </SafeAreaProvider>
   );

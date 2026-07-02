@@ -3,25 +3,17 @@ import { Animated, ImageBackground, ImageSourcePropType, Linking, Pressable, Scr
 import { Check, ChevronDown, ChevronUp, Dumbbell, ExternalLink, Info, Menu, Pause, Play, RotateCcw, Save, Timer, Weight } from 'lucide-react-native';
 import { Exercise } from '../data/workout';
 import { useLanguage } from '../context/LanguageContext';
+import { useRestTimer } from '../context/RestTimerContext';
+import { useExerciseLogs, useWorkoutLogContext } from '../context/WorkoutLogContext';
 import { colors, fonts, spacing } from '../theme';
 
 type ExerciseCardProps = {
+  dayId: string;
   exercise: Exercise;
   image: ImageSourcePropType;
   width: number;
   height: number;
 };
-
-type SavedSet = {
-  id: number;
-  exerciseName: string;
-  weight: string;
-  weightType: string;
-  weightUnit: string;
-  reps: string;
-};
-
-const REST_SECONDS = 5 * 60;
 
 const weightTypes = [
   { id: 'dumbbell', label: 'DB', unit: 'kg', step: 0.5, Icon: Dumbbell },
@@ -29,35 +21,22 @@ const weightTypes = [
   { id: 'weight', label: 'Weight', unit: 'kg', step: 0.5, Icon: Weight },
 ];
 
-export function ExerciseCard({ exercise, image, width, height }: ExerciseCardProps) {
+export function ExerciseCard({ dayId, exercise, image, width, height }: ExerciseCardProps) {
   const { isRTL, t } = useLanguage();
-  const [remaining, setRemaining] = useState(REST_SECONDS);
-  const [running, setRunning] = useState(false);
+  const { remaining, running, toggle, reset } = useRestTimer();
+  const { saveWorkoutLog } = useWorkoutLogContext();
+  const sets = useExerciseLogs(dayId, exercise.id);
   const [weight, setWeight] = useState('');
   const [weightTypeIndex, setWeightTypeIndex] = useState(0);
   const [reps, setReps] = useState('');
   const [selectedExerciseName, setSelectedExerciseName] = useState(exercise.name);
-  const [sets, setSets] = useState<SavedSet[]>([]);
   const [noteVisible, setNoteVisible] = useState(false);
   const [logsExpanded, setLogsExpanded] = useState(false);
   const weightIconTransition = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (!running) return undefined;
-
-    const interval = setInterval(() => {
-      setRemaining((current) => {
-        if (current <= 1) {
-          setRunning(false);
-          return 0;
-        }
-
-        return current - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [running]);
+    setSelectedExerciseName(exercise.name);
+  }, [exercise.id, exercise.name]);
 
   useEffect(() => {
     weightIconTransition.setValue(0);
@@ -116,19 +95,28 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
   const saveSet = () => {
     if (!weight.trim() || !reps.trim()) return;
 
-    setSets((current) => [{ id: Date.now(), exerciseName: selectedExerciseName, weight: weight.trim(), weightType: weightType.label, weightUnit: weightType.unit, reps: reps.trim() }, ...current]);
+    void saveWorkoutLog({
+      dayId,
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      selectedExerciseName,
+      weight: weight.trim(),
+      weightType: weightType.label,
+      weightUnit: weightType.unit,
+      reps: reps.trim(),
+    });
     setWeight('');
     setReps('');
   };
 
   const toggleTimer = () => {
     if (remaining <= 0) {
-      setRemaining(REST_SECONDS);
-      setRunning(true);
+      reset();
+      toggle(exercise.id);
       return;
     }
 
-    setRunning((current) => !current);
+    toggle(exercise.id);
   };
 
   return (
@@ -310,10 +298,7 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                     <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('Reset exercise timer', 'أعد ضبط مؤقت التمرين')}
-                    onPress={() => {
-                      setRunning(false);
-                      setRemaining(REST_SECONDS);
-                    }}
+                    onPress={reset}
                     style={styles.darkButton}
                   >
                     <RotateCcw size={16} color={colors.text} />
@@ -344,7 +329,7 @@ export function ExerciseCard({ exercise, image, width, height }: ExerciseCardPro
                         {logsExpanded ? index + 1 : sets.length}. {set.weight} {set.weightUnit} {set.weightType} x {set.reps}
                       </Text>
                       <Text numberOfLines={1} style={[styles.logExercise, isRTL && styles.textRtl]}>
-                        {set.exerciseName}
+                        {set.selectedExerciseName}
                       </Text>
                     </View>
                   ))
